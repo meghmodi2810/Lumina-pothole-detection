@@ -71,9 +71,9 @@ def transcode_to_h264(raw_mp4_path, web_mp4_path):
 engine = PotholeEngine(models_dir=MODELS_FOLDER, default_model="road_damage_seg_best.pt")
 planner = PathPlanner()
 
-# Initialize Hardware Acoustic Buzzer (BCM GPIO 2 / Physical Pin 3)
-from buzzer_controller import BuzzerController
-buzzer = BuzzerController(pin=2)
+# Initialize Hardware Acoustic Buzzer (Default GPIO 13 / Pin 33 + compat Pin 40 / Pin 3)
+from buzzer_controller import BuzzerController, DEFAULT_BUZZER_PIN
+buzzer = BuzzerController(pin=DEFAULT_BUZZER_PIN)
 
 # Global Live Stream State
 class VideoCamera:
@@ -1385,8 +1385,9 @@ def vehicle_horn():
       - state: "pulse" (default), "on" (continuous honk), "off" (release)
       - duration: float seconds (default 0.25)
     """
-    if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+    json_data = request.get_json(silent=True) or {}
+    data = {**request.args.to_dict(), **request.form.to_dict(), **json_data}
+    if request.method == "POST" or "state" in data or "duration" in data:
         state = str(data.get("state", "pulse")).lower()
         dur = float(data.get("duration", 0.25))
         if state in ("on", "start", "press"):

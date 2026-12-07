@@ -33,7 +33,7 @@ This subsystem elevates the LUMINA robotic vehicle from a teleoperated IoT vehic
 | **HC-SR04 Trigger** | Output | **GPIO 16** | Pin 36 | 15 µs high pulse | Front distance trigger |
 | **HC-SR04 Echo** | Input | **GPIO 26** | Pin 37 | Pulse duration $\propto$ distance (via voltage divider) | Front obstacle echo |
 | **Status Green LED** | Output | **GPIO 5** | Pin 29 | 3.3V active HIGH, current-limited via 330Ω | Pass indicator |
-| **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 2** | Pin 3 | NPN Low-Side Switch (Collector to Buzzer -ve, Base to GPIO 2 via 1kΩ) | Pothole alert, urgent collision sonar alarm, manual horn (Stabilized on GPIO 2 via VideoCore boot clamp `gpio=2=op,dl`) |
+| **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 13** *(compat: GPIO 21 / GPIO 2)* | Pin 33 *(compat: Pin 40 / Pin 3)* | BC547 NPN Low-Side Switch (Collector to Buzzer -ve, Base to GPIO 13 via 1kΩ, Emitter to GND Pin 34) | Pothole alert, urgent collision sonar alarm, manual horn (`/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`) |
 | **Left Motors (IN1)** | Output | **GPIO 23** | Pin 16 | L298N Channel B (Physical Rear Right) | Direction Forward (Towards Camera) |
 | **Left Motors (IN2)** | Output | **GPIO 22** | Pin 15 | L298N Channel B (Physical Rear Right) | Direction Reverse (Away from Camera) |
 | **Left Speed (ENA)** | Hardware PWM | **GPIO 12** | Pin 32 | PWM Channel 0, 100 Hz duty cycle (0–100%) | Left Wheel Pair PWM Control |

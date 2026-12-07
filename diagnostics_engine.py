@@ -20,7 +20,7 @@ logger = logging.getLogger("DiagnosticsEngine")
 
 # Hardware Pin Definitions (Lumina-01 Raspberry Pi 4B)
 GREEN_LED_PIN = 5          # Pin 29 (Active Status / Self-Test Pass)
-BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 2))  # Pin 3 (Active Horn & Pothole Alert Buzzer on BCM GPIO 2)
+BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 13))  # Pin 33 (Buzzer via BC547, compat Pin 40 / Pin 3)
 ULTRASONIC_TRIG = 16       # Pin 36 (HC-SR04 Trigger)
 ULTRASONIC_ECHO = 26       # Pin 37 (HC-SR04 Echo)
 MOTOR_POWER_SENSE_PIN = 24 # Pin 18 (Optional 5V / Resistor Divider Battery Sense)
@@ -563,21 +563,22 @@ def check_motor_power(motor=None, auto_chirp=False):
 
 def check_buzzer(buzzer=None):
     """
-    Validates the active acoustic warning buzzer wired on GPIO 2 (Pin 3).
+    Validates the acoustic warning buzzer (GPIO 13 / Pin 33, with compat Pin 40 / Pin 3).
     Ensures the NPN transistor driver gate is initialized and ready for signaling.
     """
     if buzzer is not None:
         st = buzzer.get_status()
         is_sim = st.get("isSimulation", True)
+        pin = st.get("pin", BUZZER_PIN)
         return {
             "subsystem": "BUZZER",
             "status": "PASS",
-            "details": f"Acoustic Buzzer (GPIO 2 / Pin 3): {'Hardware Transistor Driver Ready' if not is_sim else 'Simulation Mode Ready'}"
+            "details": f"Acoustic Buzzer (GPIO {pin}): {'Hardware Transistor Driver Ready' if not is_sim else 'Simulation Mode Ready'}"
         }
     return {
         "subsystem": "BUZZER",
         "status": "PASS",
-        "details": "Acoustic Buzzer: Configured on BCM GPIO 2 (Physical Pin 3)"
+        "details": f"Acoustic Buzzer: Configured on BCM GPIO {BUZZER_PIN}"
     }
 
 

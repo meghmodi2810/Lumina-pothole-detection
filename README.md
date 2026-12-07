@@ -18,7 +18,7 @@ Project Lumina operates as a **100% On-Device Edge Cyber-Physical System**:
 |                                                                                        |
 |  +---------------------+   +--------------------+   +-------------------+   +--------------------+  |
 |  |    Pi Camera V2     |   |   HC-SR04 Sensor   |   |  Green Status LED |   |   Acoustic Buzzer  |  |
-|  | (1080p @ 30 FPS)    |   | (50Hz Safety Loop) |   | (Pin 29 / GPIO 5) |   | (Pin 3 / GPIO 2)   |  |
+|  | (1080p @ 30 FPS)    |   | (50Hz Safety Loop) |   | (Pin 29 / GPIO 5) |   | (Pin 33 / GPIO 13) |  |
 |  +----------+----------+   +---------+----------+   +---------+---------+   +---------+----------+  |
 |             |                        |                        |                       |             |
 |             v                        v                        v                       v             |
