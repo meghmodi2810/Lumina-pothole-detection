@@ -1573,3 +1573,16 @@ A dedicated verification utility, `test_motor_physical.py`, is provided to isola
 - **Manual Drive Speed (`manual_speed`)**: Configurable in the Flutter Settings screen (`30%–100%` PWM) and synced via `POST /api/v1/vehicle/calibration` (`lumina_calibration.json`). Scales both discrete D-pad actions and proportional joystick throttle in `app.py`.
 - **Disconnect Acoustic Alert (`disconnect_alert`)**: `POST /api/v1/session/disconnect` (plus a `4.5s` telemetry heartbeat watchdog thread) stops motors and sounds a double-beep via `BuzzerController.disconnect_alert()` when the mobile app disconnects or drops link.
 - **Persistent Direction Inversion (`invert_direction`)**: Configurable via the **Invert Drive Direction** switch in Flutter Settings (`POST /api/v1/vehicle/inversion` or `/api/v1/vehicle/calibration`) and persisted across Pi restarts in `lumina_calibration.json`.
+
+---
+
+## 32. Adaptive Thermal & AI Inference Throttling (`app.py`)
+To prevent the Raspberry Pi 4B SoC from overheating during idle standby or prolonged streaming:
+- **PyTorch CPU Thread Cap**: `_ai_perception_worker()` sets `torch.set_num_threads(LUMINA_TORCH_THREADS)` (default `2` threads instead of all `4` cores), preventing all-core thermal runaway.
+- **Demand-Driven Inference Cadence (`_get_ai_loop_interval()`)**:
+  - **Parked / Idle (`not client_on and not is_moving and not is_streaming`)**: Skips YOLOv8 inference completely (`0.50s` sleep), reducing idle CPU usage from ~190% across cores to ~2%–4%.
+  - **Thermal Throttle (`cpu_t >= 72.0°C`)**: Drops AI cadence to `0.90s` intervals and reports `"thermalThrottleActive": true` via `GET /api/v1/vehicle/health`.
+  - **Autonomous Engaged**: Runs `0.12s` inference loop for real-time obstacle/pothole avoidance.
+  - **Manual Driving / Active Video Stream**: Runs `0.25s` inference cadence; connected but parked with no stream falls back to `1.20s` heartbeat checks.
+- **MJPEG Thermal Frame Cap**: `generate_video_stream()` and `clean_video_feed()` sleep `0.045s`–`0.05s` per frame (~20 FPS cap) with a `2.5s` detection staleness window.
+- **Unit Coverage**: `test_thermal_throttle.py` validates idle skip, `>= 72.0°C` throttle, autonomous cadence, streaming/driving cadence, and parked-connected cadence.

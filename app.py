@@ -181,23 +181,55 @@ last_ai_update_time = time.time()
 ai_lock = threading.Lock()
 last_pothole_log_time = 0.0
 active_pothole_conf_thresh = 0.25
+_last_stream_view_time = 0.0
+
+
+def _get_ai_loop_interval():
+    """Returns (should_run_inference, sleep_sec) to prevent Raspberry Pi overheating."""
+    now = time.time()
+    is_streaming = (now - _last_stream_view_time) < 4.0
+    m = globals().get("motor")
+    a_drv = globals().get("auto_driver")
+    engaged = bool(globals().get("is_drive_engaged", False))
+    mode = globals().get("active_drive_mode", "manual")
+    client_on = bool(globals().get("_client_connected", False))
+    is_moving = bool(engaged or (m and getattr(m, "is_driving", False)) or (a_drv and getattr(a_drv, "is_active", False)))
+
+    temp_fn = globals().get("get_pi_cpu_temp")
+    cpu_t = temp_fn() if callable(temp_fn) else 40.0
+    if cpu_t >= 72.0:
+        return True, 0.90
+
+    if not client_on and not is_moving and not is_streaming:
+        return False, 0.50
+
+    if mode == "autonomous" and engaged:
+        return True, 0.12
+
+    if is_moving or is_streaming:
+        return True, 0.25
+
+    return True, 1.20
+
 
 def _ai_perception_worker():
     global latest_ai_detections, latest_ai_plan, last_pothole_log_time, total_potholes_count, last_ai_update_time
     try:
         import torch
-        torch.set_num_threads(4)
+        torch.set_num_threads(int(os.environ.get("LUMINA_TORCH_THREADS", 2)))
     except Exception:
         pass
 
     while True:
+        sleep_sec = 0.25
         try:
-            if not camera.is_running:
-                time.sleep(0.15)
+            should_run, sleep_sec = _get_ai_loop_interval()
+            if not should_run or not camera.is_running:
+                time.sleep(sleep_sec)
                 continue
             raw_frame, _ = camera.get_frame()
             if raw_frame is None:
-                time.sleep(0.04)
+                time.sleep(0.05)
                 continue
 
             h, w = raw_frame.shape[:2]
@@ -300,7 +332,7 @@ def _ai_perception_worker():
                     total_potholes_count += len([d for d in scaled_detections if float(d.get("confidence", 0.8)) >= 0.25])
         except Exception as e:
             logger.error(f"[AI Perception] Worker exception: {e}")
-        time.sleep(0.005)
+        time.sleep(sleep_sec)
 
 threading.Thread(target=_ai_perception_worker, daemon=True).start()
 
@@ -429,22 +461,23 @@ def toggle_camera():
         return jsonify({"status": "stopped"})
 
 def generate_video_stream():
-    """Generator for live multipart MJPEG stream with AI overlay and HUD at full 30 FPS."""
-    global latest_ai_detections, latest_ai_plan
+    """Generator for live multipart MJPEG stream with AI overlay and HUD (thermal-capped ~20 FPS)."""
+    global latest_ai_detections, latest_ai_plan, _last_stream_view_time
     prev_time = time.time()
     while True:
+        _last_stream_view_time = time.time()
         if not camera.is_running:
-            time.sleep(0.033)
+            time.sleep(0.1)
             continue
 
         frame, _ = camera.get_frame()
         if frame is None:
-            time.sleep(0.015)
+            time.sleep(0.03)
             continue
 
         with ai_lock:
-            # Staleness guard: if perception hasn't refreshed in > 1.5s, decay stale detections
-            if time.time() - last_ai_update_time > 1.5:
+            # Staleness guard: if perception hasn't refreshed in > 2.5s, decay stale detections
+            if time.time() - last_ai_update_time > 2.5:
                 latest_ai_detections = []
                 latest_ai_plan = planner.plan([])
             cur_plan = dict(latest_ai_plan)
@@ -488,7 +521,7 @@ def generate_video_stream():
 
         yield (b'--frame\r\n'
                b'Content-Type: image/jpeg\r\n\r\n' + jpeg.tobytes() + b'\r\n')
-        time.sleep(0.01)
+        time.sleep(0.045)
 
 @app.route("/video_feed")
 def video_feed():
@@ -910,7 +943,8 @@ def get_vehicle_health():
         },
         "activeModel": engine.active_model_name if engine else "None",
         "hardwareActuation": motor.is_hardware,
-        "invertedDirection": motor.get_direction_inversion()
+        "invertedDirection": motor.get_direction_inversion(),
+        "thermalThrottleActive": cpu_t >= 72.0
     })
 
 @app.route("/api/v1/vehicle/inversion", methods=["GET", "POST"])
@@ -1551,7 +1585,7 @@ def clean_video_feed():
             if ret:
                 yield (b'--frame\r\n'
                        b'Content-Type: image/jpeg\r\n\r\n' + jpeg.tobytes() + b'\r\n')
-            time.sleep(0.033)
+            time.sleep(0.05)
     return Response(generate_clean_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 # ------------------------------------------------------------------------------
 

@@ -417,6 +417,11 @@ For full documentation on the physical edge car architecture, see [AUTONOMOUS_HA
   - **Voltage Sag**: Weak AA batteries collapse under 4WD stall current ($>2\text{A}$). **Fix**: Power L298N with 2S Li-ion (7.4V) or 3S LiPo (11.1V) with shared ground.
 - **Physical Motor Balance Utility**: `python test_motor_physical.py` tests Left Bank, Right Bank, and all 4 wheels independently.
 
+### 8.20 Adaptive Thermal Protection, Buzzer GPIO 13 & Telemetry Guardrails
+- **Acoustic Buzzer (`GPIO 13` / Pin 33 Primary)**: `buzzer_controller.py` defaults to BCM `GPIO 13` (Pin 33) with compatibility actuation on `[13, 21, 2]`, `/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`, and `POST /api/v1/session/disconnect` double-beep + `4.5s` watchdog alert.
+- **Adaptive AI & Thermal Throttling (`app.py`)**: Caps PyTorch threads (`LUMINA_TORCH_THREADS=2`), pauses YOLOv8 inference when parked idle (`_get_ai_loop_interval()`), slows inference above `72.0°C` (`"thermalThrottleActive": true` in `/api/v1/vehicle/health`), and caps MJPEG streams to ~20 FPS.
+- **Manual Speed & Direction Persistence**: `lumina_calibration.json` persists `manual_speed` (`30%–100%`) and `invert_direction` across restarts via `/api/v1/vehicle/calibration` and `/api/v1/vehicle/inversion`.
+
 ### 8.3 Automated Verification & Soak Testing Suite
 Comprehensive automated testing is provided in `tests/`:
 - `python tests/test_physical_hardware.py`: Runs 7/7 physical sensor, bus, and GPIO diagnostics on the Pi.
