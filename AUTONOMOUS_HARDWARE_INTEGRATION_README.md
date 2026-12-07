@@ -1566,3 +1566,10 @@ A dedicated verification utility, `test_motor_physical.py`, is provided to isola
 
 
 
+
+---
+
+## 31. Manual Speed Scaling, Disconnect Beep & Direction Inversion Persistence
+- **Manual Drive Speed (`manual_speed`)**: Configurable in the Flutter Settings screen (`30%–100%` PWM) and synced via `POST /api/v1/vehicle/calibration` (`lumina_calibration.json`). Scales both discrete D-pad actions and proportional joystick throttle in `app.py`.
+- **Disconnect Acoustic Alert (`disconnect_alert`)**: `POST /api/v1/session/disconnect` (plus a `4.5s` telemetry heartbeat watchdog thread) stops motors and sounds a double-beep via `BuzzerController.disconnect_alert()` when the mobile app disconnects or drops link.
+- **Persistent Direction Inversion (`invert_direction`)**: Configurable via the **Invert Drive Direction** switch in Flutter Settings (`POST /api/v1/vehicle/inversion` or `/api/v1/vehicle/calibration`) and persisted across Pi restarts in `lumina_calibration.json`.

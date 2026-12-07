@@ -762,12 +762,99 @@ try:
 except Exception as e:
     logger.warning(f"Could not play startup chime: {e}")
 
-# Vehicle Autonomy State
+# Vehicle Autonomy & Calibration State
+CALIBRATION_FILE = os.path.join(BASE_DIR, "lumina_calibration.json")
 active_drive_mode = "manual"  # "manual" or "autonomous"
 is_drive_engaged = False
 recent_detected_potholes = []
 total_potholes_count = 0
 odometer_distance_m = 0.0
+
+_session_lock = threading.Lock()
+_client_connected = False
+_last_client_heartbeat = 0.0
+CLIENT_DISCONNECT_TIMEOUT_SEC = 4.5
+
+
+def _load_saved_calibration():
+    global active_pothole_conf_thresh
+    if not os.path.exists(CALIBRATION_FILE):
+        return
+    try:
+        with open(CALIBRATION_FILE, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        if "manual_speed" in cfg:
+            motor.default_speed_pct = max(30.0, min(100.0, float(cfg["manual_speed"])))
+        if "cruise_speed" in cfg:
+            auto_driver.cruise_speed = max(30.0, min(100.0, float(cfg["cruise_speed"])))
+        if "trim_left" in cfg or "trim_right" in cfg:
+            motor.set_motor_trim(
+                trim_left=float(cfg.get("trim_left", motor.trim_left)),
+                trim_right=float(cfg.get("trim_right", motor.trim_right)),
+            )
+        if "pothole_conf_thresh" in cfg:
+            active_pothole_conf_thresh = max(0.10, min(0.95, float(cfg["pothole_conf_thresh"])))
+        if "invert_direction" in cfg:
+            motor.set_direction_inversion(bool(cfg["invert_direction"]))
+    except Exception as e:
+        logger.warning(f"Could not load saved calibration: {e}")
+
+
+def _save_calibration():
+    try:
+        payload = {
+            "manual_speed": motor.default_speed_pct,
+            "cruise_speed": auto_driver.cruise_speed,
+            "trim_left": motor.trim_left,
+            "trim_right": motor.trim_right,
+            "pothole_conf_thresh": active_pothole_conf_thresh,
+            "invert_direction": motor.get_direction_inversion(),
+        }
+        with open(CALIBRATION_FILE, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+    except Exception as e:
+        logger.warning(f"Could not persist calibration: {e}")
+
+
+def _mark_client_heartbeat():
+    global _client_connected, _last_client_heartbeat
+    with _session_lock:
+        _client_connected = True
+        _last_client_heartbeat = time.time()
+
+
+def _handle_client_disconnect(reason="Companion app disconnected"):
+    global _client_connected, is_drive_engaged
+    should_beep = False
+    with _session_lock:
+        if _client_connected:
+            _client_connected = False
+            should_beep = True
+    is_drive_engaged = False
+    if active_drive_mode == "autonomous":
+        auto_driver.stop()
+    motor.stop()
+    if should_beep:
+        logger.info(f"[Session] {reason} -> stopping motors and sounding disconnect beep.")
+        try:
+            buzzer.disconnect_alert()
+        except Exception as e:
+            logger.warning(f"Disconnect beep error: {e}")
+
+
+def _client_disconnect_watchdog():
+    while True:
+        time.sleep(1.0)
+        timed_out = False
+        with _session_lock:
+            if _client_connected and (time.time() - _last_client_heartbeat) > CLIENT_DISCONNECT_TIMEOUT_SEC:
+                timed_out = True
+        if timed_out:
+            _handle_client_disconnect("Client heartbeat timeout")
+
+
+_load_saved_calibration()
+threading.Thread(target=_client_disconnect_watchdog, daemon=True, name="ClientDisconnectWatchdog").start()
 
 _last_cpu_temp_val = 38.5
 _last_cpu_temp_time = 0.0
@@ -832,6 +919,7 @@ def vehicle_inversion():
         data = request.get_json(silent=True) or {}
         inv = bool(data.get("inverted", not motor.get_direction_inversion()))
         motor.set_direction_inversion(inv)
+        _save_calibration()
         return jsonify({
             "success": True,
             "inverted": inv,
@@ -848,6 +936,7 @@ def vehicle_trim():
         tl = float(data.get("trim_left", data.get("left", 1.0)))
         tr = float(data.get("trim_right", data.get("right", 1.0)))
         motor.set_motor_trim(trim_left=tl, trim_right=tr)
+        _save_calibration()
         return jsonify({
             "success": True,
             "trim": motor.get_motor_trim(),
@@ -857,10 +946,12 @@ def vehicle_trim():
 
 @app.route("/api/v1/vehicle/calibration", methods=["GET", "POST"])
 def vehicle_calibration():
-    """Gets or sets live dynamic vehicle calibration: cruise speed, motor trim balance, and pothole detection threshold."""
+    """Gets or sets live dynamic vehicle calibration: manual speed, cruise speed, motor trim, threshold, and inversion."""
     global active_pothole_conf_thresh
     if request.method == "POST":
         data = request.get_json(silent=True) or {}
+        if "manual_speed" in data:
+            motor.default_speed_pct = max(30.0, min(100.0, float(data["manual_speed"])))
         if "cruise_speed" in data:
             spd = max(30.0, min(100.0, float(data["cruise_speed"])))
             auto_driver.cruise_speed = spd
@@ -871,25 +962,33 @@ def vehicle_calibration():
         if "pothole_conf_thresh" in data or "confidence_threshold" in data:
             cf = float(data.get("pothole_conf_thresh", data.get("confidence_threshold", active_pothole_conf_thresh)))
             active_pothole_conf_thresh = max(0.10, min(0.95, cf))
+        if "invert_direction" in data:
+            motor.set_direction_inversion(bool(data["invert_direction"]))
+        _save_calibration()
 
         return jsonify({
             "success": True,
+            "manual_speed": motor.default_speed_pct,
             "cruise_speed": auto_driver.cruise_speed,
             "trim": motor.get_motor_trim(),
             "pothole_conf_thresh": active_pothole_conf_thresh,
+            "invert_direction": motor.get_direction_inversion(),
             "message": "Vehicle calibration applied successfully"
         })
 
     return jsonify({
         "success": True,
+        "manual_speed": motor.default_speed_pct,
         "cruise_speed": auto_driver.cruise_speed,
         "trim": motor.get_motor_trim(),
-        "pothole_conf_thresh": active_pothole_conf_thresh
+        "pothole_conf_thresh": active_pothole_conf_thresh,
+        "invert_direction": motor.get_direction_inversion()
     })
 
 @app.route("/api/v1/telemetry", methods=["GET"])
 def get_mobile_telemetry():
     global odometer_distance_m
+    _mark_client_heartbeat()
     m_stat = motor.get_status()
     cpu_t = get_pi_cpu_temp()
     
@@ -1141,6 +1240,7 @@ def apply_model_guidance_to_manual_command(steering=0.0, throttle=0.0, action=No
 @app.route("/api/v1/control", methods=["POST"])
 @app.route("/api/drive", methods=["POST"])
 def post_manual_control():
+    _mark_client_heartbeat()
     json_data = request.get_json(silent=True) or {}
     args_data = request.args.to_dict() or {}
     form_data = request.form.to_dict() or {}
@@ -1168,8 +1268,9 @@ def post_manual_control():
                 "buzzer": buzzer.get_status(),
                 "status": motor.get_status()
             })
-        speed = data.get("speed") or control.get("speed") or 100.0
-        res = apply_model_guidance_to_manual_command(action=str(action), speed=float(speed))
+        raw_speed = data.get("speed") if "speed" in data else control.get("speed")
+        speed = min(float(raw_speed), motor.default_speed_pct) if raw_speed is not None else motor.default_speed_pct
+        res = apply_model_guidance_to_manual_command(action=str(action), speed=speed)
         return jsonify({
             "success": True,
             "action": str(action),
@@ -1177,9 +1278,9 @@ def post_manual_control():
             "status": motor.get_status()
         })
 
-    # 2. Proportional steering & throttle
+    # 2. Proportional steering & throttle (scaled by configured manual_speed)
     steering = float(control.get("steering", 0.0))
-    throttle = float(control.get("throttle", 0.0))
+    throttle = float(control.get("throttle", 0.0)) * (motor.default_speed_pct / 100.0)
 
     if active_drive_mode == "manual":
         res = apply_model_guidance_to_manual_command(steering=steering, throttle=throttle)
@@ -1318,6 +1419,7 @@ def start_camera_v1():
 
 @app.route("/api/v1/session/pair", methods=["POST"])
 def pair_session():
+    _mark_client_heartbeat()
     # Automatically clear any previous emergency stop so car is instantly ready!
     motor.release_emergency_stop()
     return jsonify({
@@ -1327,6 +1429,13 @@ def pair_session():
         "controllerClaimed": True,
         "token": "tok_lumina_secret_session_2026"
     })
+
+@app.route("/api/v1/session/disconnect", methods=["GET", "POST"])
+@app.route("/api/v1/vehicle/disconnect", methods=["GET", "POST"])
+def disconnect_session():
+    """Called when the companion app disconnects; halts motors and sounds disconnect beep."""
+    _handle_client_disconnect("User disconnected from app")
+    return jsonify({"success": True, "disconnected": True, "buzzer": buzzer.get_status()})
 
 @app.route("/api/v1/session/controller/claim", methods=["POST"])
 def claim_controller():

@@ -388,6 +388,11 @@ class BuzzerController:
         dur = max(0.02, min(5.0, float(duration)))
         self._enqueue_pattern("BEEP", [(dur, 0.0)])
 
+    def disconnect_alert(self):
+        """Distinctive double-beep played when companion app disconnects."""
+        logger.info("[Acoustic] Triggering DISCONNECT alert beep.")
+        self._enqueue_pattern("DISCONNECT_ALERT", [(0.12, 0.08), (0.20, 0.0)], clear_queue=True)
+
     def get_status(self) -> dict:
         """Returns acoustic system telemetry."""
         with self._lock:
