@@ -1595,3 +1595,4 @@ Updated `motor_controller.py`, `app.py`, `buzzer_controller.py`, `diagnostics_en
 - **L298N Left Bank**: `ENA` → Pin 12 (`GPIO 18`), `IN1` → Pin 11 (`GPIO 17`), `IN2` → Pin 13 (`GPIO 27`).
 - **L298N Right Bank**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
 - **Transistor Buzzer**: Buzzer `+` → Pin 2 (`5V`), Buzzer `-` → Collector, Base (center pin) → Pin 33 (`GPIO 13`), Emitter → Pin 34 (`GND`).
+- **Motor Power & PWM Fix**: `MotorController` now defaults to `500 Hz` PWM and deduplicates repeated duty-cycle writes so continuous hold requests do not reset `lgpio.tx_pwm`; removed double throttle scaling between `vehicle_live_source.dart` and `app.py`, and raised manual ADAS hazard gating to `confidence >= 0.55`.

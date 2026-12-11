@@ -760,7 +760,7 @@ from autonomous_driver import AutonomousDriver, AutonomousState
 motor = MotorController(
     in1=17, in2=27, ena=18,
     in3=22, in4=23, enb=12,
-    pwm_frequency=100,
+    pwm_frequency=500,
     default_speed_pct=100.0,
     max_speed_ceiling=1.0,
     watchdog_timeout_sec=0.6,
@@ -1171,7 +1171,9 @@ def apply_model_guidance_to_manual_command(steering=0.0, throttle=0.0, action=No
         if time.time() - last_ai_update_time > 1.5:
             latest_ai_detections = []
             latest_ai_plan = planner.plan([])
-        dets = list(latest_ai_detections)
+        # Only engage manual ADAS throttle/steer override on high-confidence hazards (>= 0.55)
+        # so indoor floor textures don't slow manual driving.
+        dets = [d for d in latest_ai_detections if float(d.get("confidence", 0.0)) >= 0.55]
 
     # 1. Handle discrete action mapping
     if action:

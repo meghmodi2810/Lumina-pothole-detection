@@ -39,7 +39,7 @@ class MotorController:
         self,
         in1=17, in2=27, ena=18,
         in3=22, in4=23, enb=12,
-        pwm_frequency=100,
+        pwm_frequency=500,
         default_speed_pct=100.0,
         min_start_pwm=50,
         max_speed_ceiling=1.0,
@@ -78,6 +78,8 @@ class MotorController:
         self.last_command_time = time.time()
         self._lock = threading.Lock()
         self._watchdog_active = True
+        self._last_pwm_l = None
+        self._last_pwm_r = None
 
         self._init_gpio()
         self._start_watchdog()
@@ -410,10 +412,14 @@ class MotorController:
                 is_right_active = bool(in3_val or in4_val)
 
                 if getattr(self, '_has_hardware_pwm', False) and self.pwm_left is not None and self.pwm_right is not None:
-                    target_l = actual_left if is_left_active else 0.0
-                    target_r = actual_right if is_right_active else 0.0
-                    self.pwm_left.ChangeDutyCycle(target_l)
-                    self.pwm_right.ChangeDutyCycle(target_r)
+                    target_l = round(actual_left if is_left_active else 0.0, 1)
+                    target_r = round(actual_right if is_right_active else 0.0, 1)
+                    if target_l != self._last_pwm_l:
+                        self.pwm_left.ChangeDutyCycle(target_l)
+                        self._last_pwm_l = target_l
+                    if target_r != self._last_pwm_r:
+                        self.pwm_right.ChangeDutyCycle(target_r)
+                        self._last_pwm_r = target_r
                 else:
                     GPIO.output(self.ena, GPIO.HIGH if is_left_active else GPIO.LOW)
                     GPIO.output(self.enb, GPIO.HIGH if is_right_active else GPIO.LOW)

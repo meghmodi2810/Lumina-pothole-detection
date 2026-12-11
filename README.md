@@ -426,6 +426,7 @@ For full documentation on the physical edge car architecture, see [AUTONOMOUS_HA
 - **L298N Left Bank (Channel A)**: `ENA` → Pin 12 (`GPIO 18`), `IN1` → Pin 11 (`GPIO 17`), `IN2` → Pin 13 (`GPIO 27`).
 - **L298N Right Bank (Channel B)**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
 - **Transistor Buzzer Driver**: Buzzer `+` → Pin 2 (`5V`), Buzzer `-` → Collector, Base (center pin) → Pin 33 (`GPIO 13`), Emitter → Pin 34 (`GND`).
+- **PWM Torque & Speed Optimization**: Raised L298N PWM frequency to `500 Hz`, deduplicated unchanged duty-cycle updates in `MotorController` to prevent `lgpio` queue jitter, fixed Flutter/server throttle double-scaling, and filtered manual ADAS override to high-confidence (`>= 0.55`) detections.
 
 ### 8.3 Automated Verification & Soak Testing Suite
 Comprehensive automated testing is provided in `tests/`:
