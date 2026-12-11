@@ -3,8 +3,8 @@
 LUMINA Autonomous IoT Car - Physical Buzzer Hardware Checkout
 ==============================================================
 Direct physical diagnostic script to test acoustic buzzer actuation on:
-  - BCM GPIO 25 (Physical Header Pin 22) via BC547 NPN transistor
-  - Buzzer (+) -> Pi Pin 4 (5V), Buzzer (-) -> Collector (C), Emitter (E) -> GND rail
+  - BCM GPIO 13 (Physical Header Pin 33) via NPN transistor
+  - Buzzer (+) -> Pi Pin 2 (5V), Buzzer (-) -> Collector (C), Base (B, center) -> Pin 33 (GPIO 13), Emitter (E) -> Pin 34 (GND)
 
 Run this directly on your Raspberry Pi:
   python test_buzzer_physical.py
@@ -70,10 +70,10 @@ print(f"  * pinctrl CLI             : {pinctrl_bin or 'NOT FOUND'}")
 print(f"  * raspi-gpio CLI          : {raspi_gpio_bin or 'NOT FOUND'}")
 print(f"  * gpioset CLI             : {gpioset_bin or 'NOT FOUND'}")
 
-# 3. Read Current Pin State (GPIO 25 / Pin 22)
+# 3. Read Current Pin State (GPIO 13 / Pin 33)
 print(f"\n[Current Pin Status]")
-for pin in (25,):
-    pin_name = f"GPIO {pin} (Pin 22)"
+for pin in (13,):
+    pin_name = f"GPIO {pin} (Pin 33)"
     read_state = "UNKNOWN"
     if pinctrl_bin:
         try:
@@ -91,7 +91,7 @@ for pin in (25,):
 
 # 4. Low-Level Direct Actuation Test
 print("\n[Step 1/3] Direct Hardware Pulse via System Driver (150ms ON)...")
-for p in (25,):
+for p in (13,):
     # Drive HIGH
     if has_lgpio and lgpio_handle:
         mod, h, chip = lgpio_handle
@@ -115,7 +115,7 @@ for p in (25,):
 time.sleep(0.15)
 
 # Drive LOW
-for p in (25,):
+for p in (13,):
     if has_lgpio and lgpio_handle:
         mod, h, chip = lgpio_handle
         try:
@@ -139,7 +139,7 @@ time.sleep(0.2)
 print("\n[Step 2/3] Testing BuzzerController Acoustic Patterns...")
 try:
     from buzzer_controller import BuzzerController
-    bz = BuzzerController(pin=25)
+    bz = BuzzerController(pin=13)
     status = bz.get_status()
     print(f"  * BuzzerController initialized successfully!")
     print(f"  * Active Driver: {status.get('driver')}")
@@ -164,7 +164,7 @@ except Exception as e:
     print(f"  ! Error testing BuzzerController: {e}")
 
 # 6. Safety Lock to LOW
-for p in (25,):
+for p in (13,):
     if pinctrl_bin:
         try:
             subprocess.run([pinctrl_bin, "set", str(p), "op", "dl"], capture_output=True, timeout=0.2)
@@ -183,20 +183,20 @@ print("""
 
   IF NO (Buzzer is still completely silent):
     Because the software has successfully sent actuation signals via
-    GPIO 25 (Pin 22) across all available drivers, silence indicates
+    GPIO 13 (Pin 33) across all available drivers, silence indicates
     a physical wiring orientation on the NPN transistor or buzzer:
 
     1. NPN Transistor Pinout Check (e.g. 2N2222 / S8050 / BC547):
        - Holding the flat side facing you with legs pointing down:
-         * Collector (C)   : Connect to Buzzer NEGATIVE (-) (shorter leg)
-         * Base (B, middle): Connect via 1kΩ resistor to Pi Pin 22 (GPIO 25)
-         * Emitter (E)     : Connect to Breadboard GND rail
+         * Collector (C)   : Connect to Buzzer NEGATIVE (-)
+         * Base (B, center): Connect to Pi Pin 33 (GPIO 13)
+         * Emitter (E)     : Connect to Pi Pin 34 (GND)
        * Note: If Collector and Emitter are reversed, current cannot flow.
 
     2. Buzzer Polarity (+ vs -):
-       - Buzzer (+) (longer leg) must connect to Raspberry Pi Pin 4 (5V).
-       - Buzzer (-) (shorter leg) must connect to the Transistor Collector.
+       - Buzzer (+) must connect to Raspberry Pi Pin 2 (5V).
+       - Buzzer (-) must connect to the Transistor Collector.
 
     3. Common Ground Check:
-       - Ensure Raspberry Pi GND (e.g. Pin 6) is firmly connected to the Breadboard GND rail.
+       - Ensure Raspberry Pi Pin 34 (GND) is firmly connected to the Transistor Emitter.
 """)

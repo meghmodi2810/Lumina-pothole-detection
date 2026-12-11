@@ -33,7 +33,7 @@ This subsystem elevates the LUMINA robotic vehicle from a teleoperated IoT vehic
 | **HC-SR04 Trigger** | Output | **GPIO 16** | Pin 36 | 15 µs high pulse | Front distance trigger |
 | **HC-SR04 Echo** | Input | **GPIO 26** | Pin 37 | Pulse duration $\propto$ distance (via voltage divider) | Front obstacle echo |
 | **Status Green LED** | Output | **GPIO 5** | Pin 29 | 3.3V active HIGH, current-limited via 330Ω | Pass indicator |
-| **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 25** | Pin 22 | BC547 NPN Low-Side Switch (Buzzer +ve to Pin 4 5V, Collector to Buzzer -ve, Base to GPIO 25 via 1kΩ, Emitter to Breadboard GND) | Pothole alert, urgent collision sonar alarm, manual horn (`/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`) |
+| **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 13** | Pin 33 | NPN Low-Side Switch (Buzzer +ve to Pin 2 5V, Collector to Buzzer -ve, Base center pin to Pin 33 GPIO 13, Emitter to Pin 34 GND) | Pothole alert, urgent collision sonar alarm, manual horn (`/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`) |
 | **Left Speed (ENA)** | Hardware PWM | **GPIO 18** | Pin 12 | L298N Channel A PWM (0–100%) | Left motors speed (PWM) |
 | **Left Motors (IN1)** | Output | **GPIO 17** | Pin 11 | L298N Channel A Direction A | Left motors direction A |
 | **Left Motors (IN2)** | Output | **GPIO 27** | Pin 13 | L298N Channel A Direction B | Left motors direction B |
@@ -1590,8 +1590,8 @@ To prevent the Raspberry Pi 4B SoC from overheating during idle standby or prolo
 
 ---
 
-## 33. Rewired L298N Motor & BC547 Buzzer GPIO Mapping
-Updated `motor_controller.py`, `app.py`, `buzzer_controller.py`, `diagnostics_engine.py`, `test_buzzer_physical.py`, and unit tests across both `E:\Lumina-pothole-detection-main` and `E:\LUMINA\pi_car_server` (plus Flutter troubleshooting/PDF labels in `E:\LUMINA`) to match the clean hardware pinout:
+## 33. Rewired L298N Motor & Transistor Buzzer GPIO Mapping
+Updated `motor_controller.py`, `app.py`, `buzzer_controller.py`, `diagnostics_engine.py`, `test_buzzer_physical.py`, and unit tests across both `E:\Lumina-pothole-detection-main` and `E:\LUMINA\pi_car_server` (plus Flutter troubleshooting/PDF labels in `E:\LUMINA`) to match the verified hardware pinout:
 - **L298N Left Bank**: `ENA` → Pin 12 (`GPIO 18`), `IN1` → Pin 11 (`GPIO 17`), `IN2` → Pin 13 (`GPIO 27`).
 - **L298N Right Bank**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
-- **BC547 Buzzer**: Base (middle pin) via 1kΩ resistor → Pin 22 (`GPIO 25`), Collector → Buzzer `-`, Emitter → Breadboard GND rail, Buzzer `+` → Pin 4 (`5V`).
+- **Transistor Buzzer**: Buzzer `+` → Pin 2 (`5V`), Buzzer `-` → Collector, Base (center pin) → Pin 33 (`GPIO 13`), Emitter → Pin 34 (`GND`).

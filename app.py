@@ -71,7 +71,7 @@ def transcode_to_h264(raw_mp4_path, web_mp4_path):
 engine = PotholeEngine(models_dir=MODELS_FOLDER, default_model="road_damage_seg_best.pt")
 planner = PathPlanner()
 
-# Initialize Hardware Acoustic Buzzer (Default GPIO 25 / Pin 22)
+# Initialize Hardware Acoustic Buzzer (Default GPIO 13 / Pin 33)
 from buzzer_controller import BuzzerController, DEFAULT_BUZZER_PIN
 buzzer = BuzzerController(pin=DEFAULT_BUZZER_PIN)
 

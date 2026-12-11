@@ -2,10 +2,10 @@
 LUMINA Autonomous IoT Car - Active/Passive Buzzer Controller
 Acoustic Warning System & Tactical Vehicle Horn
 Wired via BC547 NPN Transistor Low-Side Driver:
-  - Buzzer Positive (+) (longer leg) -> Raspberry Pi Pin 4 (5V)
-  - Transistor Collector (C) -> Buzzer Negative (-) (shorter leg)
-  - Transistor Emitter (E) -> Breadboard GND rail
-  - Transistor Base (B) (middle pin) -> 1k Resistor -> Pi Pin 22 (GPIO 25)
+  - Buzzer Positive (+) -> Raspberry Pi 5V (Pin 2)
+  - Buzzer Negative (-) -> Transistor Collector (C)
+  - Transistor Base (B, center pin) -> Raspberry Pi Pin 33 (GPIO 13)
+  - Transistor Emitter (E) -> Raspberry Pi Pin 34 (GND)
 """
 
 import os
@@ -21,7 +21,7 @@ logger = logging.getLogger("BuzzerController")
 if not logger.handlers:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [Buzzer] %(message)s")
 
-DEFAULT_BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 25))  # BCM 25 (Physical Pin 22)
+DEFAULT_BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 13))  # BCM 13 (Physical Pin 33)
 PASSIVE_BUZZER_MODE = os.environ.get("LUMINA_BUZZER_PASSIVE", "0") == "1"
 
 _PIN_HEADER_MAP = {
@@ -107,10 +107,8 @@ class BuzzerController:
     def __init__(self, pin=DEFAULT_BUZZER_PIN, is_simulation=None, passive_mode=PASSIVE_BUZZER_MODE):
         self.pin = int(pin)
         self.passive_mode = bool(passive_mode)
-        if self.pin == 25:
-            self.active_pins = [25]
-        elif self.pin == 13:
-            self.active_pins = [13, 21, 2]
+        if self.pin == 13:
+            self.active_pins = [13]
         elif self.pin in (2, 21):
             self.active_pins = [2, 21]
         else:
@@ -408,10 +406,10 @@ class BuzzerController:
             "lastPattern": self.last_pattern,
             "queuePending": self._action_queue.qsize(),
             "wiring": {
-                "positive": "Raspberry Pi 5V (Pin 4)",
+                "positive": "Raspberry Pi 5V (Pin 2)",
                 "negative": "Transistor Collector (C)",
-                "emitter": "Breadboard GND rail",
-                "base": f"1kΩ Resistor to GPIO {self.pin} (Physical Pin {_physical_pin(self.pin)})",
+                "emitter": "Raspberry Pi GND (Pin 34)",
+                "base": f"GPIO {self.pin} (Physical Pin {_physical_pin(self.pin)})",
             },
         }
 
