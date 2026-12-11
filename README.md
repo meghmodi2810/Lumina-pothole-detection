@@ -290,7 +290,7 @@ Broadcasts `DISCOVER_LUMINA` over UDP `255.255.255.255:5005`. The edge vehicle d
 For full documentation on the physical edge car architecture, see [AUTONOMOUS_HARDWARE_INTEGRATION_README.md](AUTONOMOUS_HARDWARE_INTEGRATION_README.md).
 
 ### 8.1 Hardware Startup Diagnostics (`/api/v1/diagnostics/run`)
-- Checks MicroSD storage health (`shutil.disk_usage`), HC-SR04 sonar responsiveness (TRIG=16, ECHO=26), CSI camera capture (`picamera2`), YOLOv8 model residency in RAM, and SoC thermal ceiling (< 80°C).
+- Checks MicroSD storage health (`shutil.disk_usage`), HC-SR04 sonar responsiveness (TRIG=16 / Pin 36, ECHO=20 / Pin 38, VCC=Pin 4 5V), CSI camera capture (`picamera2`), YOLOv8 model residency in RAM, and SoC thermal ceiling (< 80°C).
 - On all checks passing, pulses the **Green Status LED on GPIO 5 for 3.0 seconds**.
 - Surfaces actionable subsystem failure diagnostics if any sensor or bus is degraded.
 
@@ -427,6 +427,7 @@ For full documentation on the physical edge car architecture, see [AUTONOMOUS_HA
 - **L298N Right Bank (Channel B)**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
 - **Transistor Buzzer Driver**: Buzzer `+` → Pin 2 (`5V`), Buzzer `-` → Collector, Base (center pin) → Pin 33 (`GPIO 13`), Emitter → Pin 34 (`GND`).
 - **PWM Torque & Speed Optimization**: Raised L298N PWM frequency to `500 Hz`, deduplicated unchanged duty-cycle updates in `MotorController` to prevent `lgpio` queue jitter, fixed Flutter/server throttle double-scaling, and filtered manual ADAS override to high-confidence (`>= 0.55`) detections.
+- **HC-SR04 Ultrasonic Pinout**: `VCC` → Pin 4 (`5V`), `TRIG` → Pin 36 (`GPIO 16`), `ECHO` → Pin 38 (`GPIO 20`), `GND` → GND.
 
 ### 8.3 Automated Verification & Soak Testing Suite
 Comprehensive automated testing is provided in `tests/`:

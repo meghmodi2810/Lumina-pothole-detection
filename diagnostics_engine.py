@@ -2,7 +2,7 @@
 LUMINA Autonomous Vehicle - Edge Hardware Diagnostics Engine
 Performs real hardware validation on the Raspberry Pi 4B:
 1. MicroSD card presence and storage capacity
-2. HC-SR04 Ultrasonic distance sensor (TRIG=GPIO 16, ECHO=GPIO 26)
+2. HC-SR04 Ultrasonic distance sensor (TRIG=GPIO 16 / Pin 36, ECHO=GPIO 20 / Pin 38)
 3. Primary CSI camera (Picamera2 / OpenCV /dev/video0)
 4. AI Perception Model (YOLOv8 Segmentation)
 5. Core CPU Thermal limits (< 75°C)
@@ -22,7 +22,7 @@ logger = logging.getLogger("DiagnosticsEngine")
 GREEN_LED_PIN = 5          # Pin 29 (Active Status / Self-Test Pass)
 BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 13))  # Pin 33 (Buzzer via transistor)
 ULTRASONIC_TRIG = 16       # Pin 36 (HC-SR04 Trigger)
-ULTRASONIC_ECHO = 26       # Pin 37 (HC-SR04 Echo)
+ULTRASONIC_ECHO = 20       # Pin 38 (HC-SR04 Echo)
 MOTOR_POWER_SENSE_PIN = 24 # Pin 18 (Optional 5V / Resistor Divider Battery Sense)
 
 # Thermal Limits
@@ -89,7 +89,7 @@ def check_sd_storage(mount_path="/", min_free_mb=STORAGE_MIN_FREE_MB):
 def check_ultrasonic_sensor(trig_pin=ULTRASONIC_TRIG, echo_pin=ULTRASONIC_ECHO, timeout=0.065, auto_driver=None):
     """
     Physically tests the HC-SR04 ultrasonic distance sensor.
-    Pins verified on Lumina-01 hardware: TRIG=16, ECHO=26.
+    Pins verified on Lumina-01 hardware: TRIG=16 (Pin 36), ECHO=20 (Pin 38).
     Handles open space / clear corridor detection without false failures.
     """
     # 1. If auto_driver instance is provided, use its safe distance sampler

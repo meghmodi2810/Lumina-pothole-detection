@@ -12,7 +12,7 @@ import numpy as np
 
 # Physical Pin Definitions
 TRIG_PIN = 16
-ECHO_PIN = 26
+ECHO_PIN = 20
 IN1_PIN = 17
 IN2_PIN = 27
 ENA_PIN = 18

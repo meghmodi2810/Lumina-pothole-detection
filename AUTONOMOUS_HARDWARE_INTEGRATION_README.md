@@ -31,7 +31,7 @@ This subsystem elevates the LUMINA robotic vehicle from a teleoperated IoT vehic
 | Component | Hardware Interface | Raspberry Pi Pin (BCM) | Physical Header Pin | Electrical Characteristics | Reversed Kinematic Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **HC-SR04 Trigger** | Output | **GPIO 16** | Pin 36 | 15 µs high pulse | Front distance trigger |
-| **HC-SR04 Echo** | Input | **GPIO 26** | Pin 37 | Pulse duration $\propto$ distance (via voltage divider) | Front obstacle echo |
+| **HC-SR04 Echo** | Input | **GPIO 20** | Pin 38 | Pulse duration $\propto$ distance (via voltage divider; VCC on Pin 4 5V) | Front obstacle echo |
 | **Status Green LED** | Output | **GPIO 5** | Pin 29 | 3.3V active HIGH, current-limited via 330Ω | Pass indicator |
 | **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 13** | Pin 33 | NPN Low-Side Switch (Buzzer +ve to Pin 2 5V, Collector to Buzzer -ve, Base center pin to Pin 33 GPIO 13, Emitter to Pin 34 GND) | Pothole alert, urgent collision sonar alarm, manual horn (`/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`) |
 | **Left Speed (ENA)** | Hardware PWM | **GPIO 18** | Pin 12 | L298N Channel A PWM (0–100%) | Left motors speed (PWM) |
@@ -56,7 +56,7 @@ When the startup self-test is invoked via `/api/v1/diagnostics/run`, `diagnostic
         ├── 1. MicroSD Storage Check (shutil.disk_usage)
         │      └── Verified: Free space >= 500 MB (Actual: 5.1 GB free of 14.0 GB)
         │
-        ├── 2. Ultrasonic Sonar Ping (GPIO 16 / 26)
+        ├── 2. Ultrasonic Sonar Ping (GPIO 16 / Pin 36 TRIG, GPIO 20 / Pin 38 ECHO)
         │      └── Verified: Acoustic bounce received (Actual: ~85–140 cm range)
         │
         ├── 3. CSI Camera Module Frame Capture (picamera2 / V4L2)
@@ -78,7 +78,7 @@ When the startup self-test is invoked via `/api/v1/diagnostics/run`, `diagnostic
 ### 3.2 Granular Failure Diagnostic Messages
 If any component fails, the engine provides exact root-cause diagnostics to the Flutter UI:
 * **Storage Fault**: `"MicroSD storage critically low: only {free_mb} MB available (minimum 500 MB required for telemetry logging)"`
-* **Sonar Fault**: `"HC-SR04 Ultrasonic sensor not responding on TRIG=16, ECHO=26: check VCC/GND jumper wiring"`
+* **Sonar Fault**: `"HC-SR04 Ultrasonic sensor not responding on TRIG=16, ECHO=20: check VCC/GND jumper wiring"`
 * **Camera Fault**: `"Camera module not delivering frames: verify CSI ribbon cable connection or lens cap"`
 * **AI Model Fault**: `"YOLOv8 perception model failed to load: road_damage_seg_best.pt missing or corrupt"`
 * **Thermal Fault**: `"SoC thermal limit exceeded: CPU temperature {temp}°C >= 80.0°C (risk of thermal throttling)"`
@@ -183,7 +183,7 @@ Executes hardware self-test and pulses the Green LED if healthy.
   "ledGlowTriggered": true,
   "results": [
     { "subsystem": "STORAGE", "status": "PASS", "details": "MicroSD filesystem healthy: 5.1 GB free of 14.0 GB (36.3% free, 8.3 GB used)" },
-    { "subsystem": "ULTRASONIC", "status": "PASS", "details": "HC-SR04 Ultrasonic sensor verified on TRIG=16, ECHO=26: clearance 142.4 cm" },
+    { "subsystem": "ULTRASONIC", "status": "PASS", "details": "HC-SR04 Ultrasonic sensor verified on TRIG=16, ECHO=20: clearance 142.4 cm" },
     { "subsystem": "CAMERA", "status": "PASS", "details": "Pi Camera Module (picamera2) operational: frame captured (640x480 @ 30 FPS)" },
     { "subsystem": "INFERENCE_CORE", "status": "PASS", "details": "YOLOv8 Perception model loaded and ready in memory: road_damage_seg_best.pt (Segmentation)" },
     { "subsystem": "TEMPERATURE", "status": "PASS", "details": "Core temperature nominal: 46.3°C (Safe limit: 80.0°C)" },
@@ -820,7 +820,7 @@ Following the principles of `untangle-codebase` from `caldoai/skills`, the entir
      - SoC temperature >= 75°C: `CORE THERMAL OVERHEAT WARNING`
      - L298N H-bridge fault: `MOTOR CONTROLLER (L298N) FAULT`
      - Wi-Fi socket latency: `TELEMETRY BUS LINK FAULT`
-  2. Implemented an interactive, step-by-step troubleshooting checklist for every hardware subsystem detailing specific physical pins, power requirements, wiring schematics, and terminal verification commands (e.g., Physical Pin 36 for TRIG, Pin 37 for ECHO with 1kΩ/2kΩ divider, CSI ribbon orientation, etc.).
+  2. Implemented an interactive, step-by-step troubleshooting checklist for every hardware subsystem detailing specific physical pins, power requirements, wiring schematics, and terminal verification commands (e.g., Physical Pin 36 for TRIG, Pin 38 for ECHO with 1kΩ/2kΩ divider, CSI ribbon orientation, etc.).
   3. Sanitized error messages in `DiagnosticsRepositoryImpl` to clearly identify networking faults (hotspot mismatches, wrong IP address, server stopped) rather than exposing raw socket error codes.
   4. Added quick-action controls (`CHANGE IP`, `RE-TEST`, `TEST LED`) and contextual failure guidance on individual checklist rows.
 
@@ -1596,3 +1596,4 @@ Updated `motor_controller.py`, `app.py`, `buzzer_controller.py`, `diagnostics_en
 - **L298N Right Bank**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
 - **Transistor Buzzer**: Buzzer `+` → Pin 2 (`5V`), Buzzer `-` → Collector, Base (center pin) → Pin 33 (`GPIO 13`), Emitter → Pin 34 (`GND`).
 - **Motor Power & PWM Fix**: `MotorController` now defaults to `500 Hz` PWM and deduplicates repeated duty-cycle writes so continuous hold requests do not reset `lgpio.tx_pwm`; removed double throttle scaling between `vehicle_live_source.dart` and `app.py`, and raised manual ADAS hazard gating to `confidence >= 0.55`.
+- **HC-SR04 Ultrasonic Wiring**: `VCC` → Pin 4 (`5V`), `TRIG` → Pin 36 (`GPIO 16`), `ECHO` → Pin 38 (`GPIO 20`), `GND` → GND (`app.py`, `autonomous_driver.py`, `diagnostics_engine.py`, `tests/test_physical_hardware.py`, Flutter diagnostics UI).

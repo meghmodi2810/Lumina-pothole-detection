@@ -21,7 +21,7 @@ logger = logging.getLogger("AutonomousDriver")
 
 # Hardware Pins
 DEFAULT_TRIG_PIN = 16
-DEFAULT_ECHO_PIN = 26
+DEFAULT_ECHO_PIN = 20
 
 # Navigation Thresholds (Calibrated for Real Chassis Physics & Stiction)
 DEFAULT_STOP_DISTANCE_CM = 20.0       # Stop if obstacle closer than 20cm
