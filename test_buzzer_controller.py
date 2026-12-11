@@ -26,7 +26,18 @@ class TestBuzzerController(unittest.TestCase):
         self.assertTrue(status["isSimulation"])
         self.assertFalse(status["isActive"])
         self.assertIn("wiring", status)
-        self.assertEqual(status["wiring"]["base"], "Resistor to GPIO 2 (Physical Pin 3)")
+        self.assertEqual(status["wiring"]["base"], "1kΩ Resistor to GPIO 2 (Physical Pin 3)")
+
+    def test_default_pin_is_gpio25(self):
+        """Default buzzer targets GPIO 25 (Physical Pin 22)."""
+        default_bz = BuzzerController(is_simulation=True)
+        try:
+            status = default_bz.get_status()
+            self.assertEqual(status["pin"], 25)
+            self.assertEqual(status["activePins"], [25])
+            self.assertIn("Pin 22", status["wiring"]["base"])
+        finally:
+            default_bz.cleanup()
 
     def test_custom_pin_and_driver_detection(self):
         """Verifies custom pin mapping and driver naming."""

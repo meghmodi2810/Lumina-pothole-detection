@@ -71,7 +71,7 @@ def transcode_to_h264(raw_mp4_path, web_mp4_path):
 engine = PotholeEngine(models_dir=MODELS_FOLDER, default_model="road_damage_seg_best.pt")
 planner = PathPlanner()
 
-# Initialize Hardware Acoustic Buzzer (Default GPIO 13 / Pin 33 + compat Pin 40 / Pin 3)
+# Initialize Hardware Acoustic Buzzer (Default GPIO 25 / Pin 22)
 from buzzer_controller import BuzzerController, DEFAULT_BUZZER_PIN
 buzzer = BuzzerController(pin=DEFAULT_BUZZER_PIN)
 
@@ -753,14 +753,13 @@ def detect_video_api():
 from motor_controller import MotorController
 from autonomous_driver import AutonomousDriver, AutonomousState
 
-# Verified Hardware GPIO Pinout for L298N with REVERSED CHASSIS MECHANICS:
-# Camera and HC-SR04 ultrasonic sensor are fixed on the physical rear of the car,
-# which now functions as the primary forward navigation face.
-# New Left Motor: IN1=23, IN2=22, ENA=12
-# New Right Motor: IN3=27, IN4=17, ENB=18
+# Verified Hardware GPIO Pinout for L298N:
+# Left Motors (Channel A): IN1=17 (Pin 11), IN2=27 (Pin 13), ENA=18 (Pin 12)
+# Right Motors (Channel B): IN3=22 (Pin 15), IN4=23 (Pin 16), ENB=12 (Pin 32)
+# Common GND: Pin 6
 motor = MotorController(
-    in1=23, in2=22, ena=12,
-    in3=27, in4=17, enb=18,
+    in1=17, in2=27, ena=18,
+    in3=22, in4=23, enb=12,
     pwm_frequency=100,
     default_speed_pct=100.0,
     max_speed_ceiling=1.0,

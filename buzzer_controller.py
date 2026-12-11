@@ -2,13 +2,10 @@
 LUMINA Autonomous IoT Car - Active/Passive Buzzer Controller
 Acoustic Warning System & Tactical Vehicle Horn
 Wired via BC547 NPN Transistor Low-Side Driver:
-  - Raspberry Pi 5V (Pin 2 / 4) -> Buzzer +ve
-  - Buzzer -ve -> BC547 Collector (Left leg when flat side faces you)
-  - BC547 Emitter (Right leg) -> Ground (Pin 34 / 39 / 14 / 6)
-  - BC547 Base (Middle leg) -> 1k Resistor -> GPIO 13 (BCM 13, Physical Pin 33)
-
-Also maintains backward-compatible multi-pin actuation on GPIO 21 (Pin 40)
-and GPIO 2 (Pin 3) when initialized with the default pin.
+  - Buzzer Positive (+) (longer leg) -> Raspberry Pi Pin 4 (5V)
+  - Transistor Collector (C) -> Buzzer Negative (-) (shorter leg)
+  - Transistor Emitter (E) -> Breadboard GND rail
+  - Transistor Base (B) (middle pin) -> 1k Resistor -> Pi Pin 22 (GPIO 25)
 """
 
 import os
@@ -24,13 +21,14 @@ logger = logging.getLogger("BuzzerController")
 if not logger.handlers:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [Buzzer] %(message)s")
 
-DEFAULT_BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 13))  # BCM 13 (Physical Pin 33)
+DEFAULT_BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 25))  # BCM 25 (Physical Pin 22)
 PASSIVE_BUZZER_MODE = os.environ.get("LUMINA_BUZZER_PASSIVE", "0") == "1"
 
 _PIN_HEADER_MAP = {
     2: 3,
     13: 33,
     21: 40,
+    25: 22,
 }
 
 
@@ -109,9 +107,9 @@ class BuzzerController:
     def __init__(self, pin=DEFAULT_BUZZER_PIN, is_simulation=None, passive_mode=PASSIVE_BUZZER_MODE):
         self.pin = int(pin)
         self.passive_mode = bool(passive_mode)
-        # Default GPIO 13 (Pin 33) also drives legacy GPIO 21 (Pin 40) & GPIO 2 (Pin 3)
-        # so any of the documented buzzer wiring slots work immediately.
-        if self.pin == 13:
+        if self.pin == 25:
+            self.active_pins = [25]
+        elif self.pin == 13:
             self.active_pins = [13, 21, 2]
         elif self.pin in (2, 21):
             self.active_pins = [2, 21]
@@ -410,10 +408,10 @@ class BuzzerController:
             "lastPattern": self.last_pattern,
             "queuePending": self._action_queue.qsize(),
             "wiring": {
-                "positive": "Raspberry Pi 5V (Pin 2 or 4)",
-                "negative": "BC547 Collector (Left leg)",
-                "emitter": "Ground (GND, Pin 34 / 39 / 14 / 6)",
-                "base": f"Resistor to GPIO {self.pin} (Physical Pin {_physical_pin(self.pin)})",
+                "positive": "Raspberry Pi 5V (Pin 4)",
+                "negative": "Transistor Collector (C)",
+                "emitter": "Breadboard GND rail",
+                "base": f"1kΩ Resistor to GPIO {self.pin} (Physical Pin {_physical_pin(self.pin)})",
             },
         }
 

@@ -20,6 +20,7 @@ IN3_PIN = 22
 IN4_PIN = 23
 ENB_PIN = 12
 LED_PIN = 5
+BUZZER_PIN = 25
 
 GPIO_AVAILABLE = False
 try:
@@ -39,12 +40,12 @@ class TestPhysicalEdgeHardware(unittest.TestCase):
 
     def test_01_gpio_subsystem_initialization(self):
         """Verifies RPi.GPIO can allocate and configure all physical hardware header pins."""
-        pins = [TRIG_PIN, ECHO_PIN, IN1_PIN, IN2_PIN, ENA_PIN, IN3_PIN, IN4_PIN, ENB_PIN, LED_PIN]
-        for p in [TRIG_PIN, IN1_PIN, IN2_PIN, ENA_PIN, IN3_PIN, IN4_PIN, ENB_PIN, LED_PIN]:
+        pins = [TRIG_PIN, ECHO_PIN, IN1_PIN, IN2_PIN, ENA_PIN, IN3_PIN, IN4_PIN, ENB_PIN, LED_PIN, BUZZER_PIN]
+        for p in [TRIG_PIN, IN1_PIN, IN2_PIN, ENA_PIN, IN3_PIN, IN4_PIN, ENB_PIN, LED_PIN, BUZZER_PIN]:
             GPIO.setup(p, GPIO.OUT)
             GPIO.output(p, GPIO.LOW)
         GPIO.setup(ECHO_PIN, GPIO.IN)
-        self.assertTrue(True, "All 9 physical header pins configured successfully.")
+        self.assertTrue(True, "All 10 physical header pins configured successfully.")
 
     def test_02_ultrasonic_hc_sr04_ping_accuracy(self):
         """Pings HC-SR04 ultrasonic sensor and validates timing, return pulse, and distance calculation."""

@@ -18,7 +18,7 @@ Project Lumina operates as a **100% On-Device Edge Cyber-Physical System**:
 |                                                                                        |
 |  +---------------------+   +--------------------+   +-------------------+   +--------------------+  |
 |  |    Pi Camera V2     |   |   HC-SR04 Sensor   |   |  Green Status LED |   |   Acoustic Buzzer  |  |
-|  | (1080p @ 30 FPS)    |   | (50Hz Safety Loop) |   | (Pin 29 / GPIO 5) |   | (Pin 33 / GPIO 13) |  |
+|  | (1080p @ 30 FPS)    |   | (50Hz Safety Loop) |   | (Pin 29 / GPIO 5) |   | (Pin 22 / GPIO 25) |  |
 |  +----------+----------+   +---------+----------+   +---------+---------+   +---------+----------+  |
 |             |                        |                        |                       |             |
 |             v                        v                        v                       v             |
@@ -145,7 +145,7 @@ Project Lumina/
 │
 ├── app.py                       # Vision server, MJPEG streaming & FFmpeg H.264 engine
 ├── autonomous_driver.py         # Multi-state closed-loop autonomous driving engine
-├── buzzer_controller.py         # Multi-threaded acoustic horn & alert buzzer engine (GPIO 2 / Pin 3)
+├── buzzer_controller.py         # Multi-threaded acoustic horn & alert buzzer engine (GPIO 25 / Pin 22)
 ├── fix_buzzer_boot_silence.py   # Bootloader clamp utility to permanently silence buzzer at power-on
 ├── fix_buzzer_boot_silence.sh   # 1-step bash bootloader clamp runner for Raspberry Pi OS
 ├── diagnostics_engine.py        # Active hardware startup self-test & status LED engine
@@ -295,12 +295,12 @@ For full documentation on the physical edge car architecture, see [AUTONOMOUS_HA
 - Surfaces actionable subsystem failure diagnostics if any sensor or bus is degraded.
 
 ### 8.2 Closed-Loop Autonomous Driving & Reversed Chassis Mechanics (`/api/v1/vehicle/mode`)
-- **Reversed Chassis Kinematics**: The camera and HC-SR04 ultrasonic sensor are mounted on the physical rear of the car, which serves as the vehicle's functional **FRONT**. Motor channels are mapped accordingly: New Left Motor on GPIO 23 (IN1), GPIO 22 (IN2), GPIO 12 (ENA); New Right Motor on GPIO 27 (IN3), GPIO 17 (IN4), GPIO 18 (ENB).
+- **Verified L298N Chassis Pinout**: Left Motors (Channel A) on `IN1=GPIO 17` (Pin 11), `IN2=GPIO 27` (Pin 13), `ENA=GPIO 18` (Pin 12); Right Motors (Channel B) on `IN3=GPIO 22` (Pin 15), `IN4=GPIO 23` (Pin 16), `ENB=GPIO 12` (Pin 32); Common `GND` on Pin 6.
 - **Situation A (Clear Path)**: Cruises forward at calibrated **80% PWM duty cycle** (`DEFAULT_CRUISE_SPEED = 80.0`) with a **300ms Breakaway Kickstart Pulse & Progressive Decay** to overcome static floor friction and vehicle inertia without stalling.
 - **Situation B (Obstacle Detected)**: Immediate motor halt when distance $\le 20.0\text{ cm}$.
 - **Situation C (Intelligent Evasion)**: Backs up 0.70s at 80% speed if close ($< 15.0\text{ cm}$), adaptively picks turn direction with a 0.70s high-torque pivot turn (85% PWM), avoiding repetitive loops, and verifies clearance $\ge 26.0\text{ cm}$.
 - **Situation D (Trapped / Blocked)**: Halts in `BLOCKED_WAITING` after 5 failed turns, resuming automatically when path clears or immediately upon tapping Resume in the mobile app.
-- **Brownout Protection & Stiction Buster**: Modulates hardware PWM on `ENA` (GPIO 12) and `ENB` (GPIO 18), ensuring differential inner wheels never drop below 55% PWM during active turns, with an inrush current soft-stagger (50ms left channel lead) to prevent multi-motor surge from dropping battery voltage.
+- **Brownout Protection & Stiction Buster**: Modulates hardware PWM on `ENA` (GPIO 18) and `ENB` (GPIO 12), ensuring differential inner wheels never drop below 55% PWM during active turns, with an inrush current soft-stagger (50ms left channel lead) to prevent multi-motor surge from dropping battery voltage.
 
 ### 8.4 Network Resilience & Dynamic Subnet Discovery
 - **Subnet Rotation Mitigation**: Automatically adapts to Android mobile hotspot DHCP randomization across sessions (`10.40.110.x`, `10.43.219.x`, `10.78.252.x`) via active subnet sensing and dual UDP port 5005 discovery.
@@ -417,10 +417,15 @@ For full documentation on the physical edge car architecture, see [AUTONOMOUS_HA
   - **Voltage Sag**: Weak AA batteries collapse under 4WD stall current ($>2\text{A}$). **Fix**: Power L298N with 2S Li-ion (7.4V) or 3S LiPo (11.1V) with shared ground.
 - **Physical Motor Balance Utility**: `python test_motor_physical.py` tests Left Bank, Right Bank, and all 4 wheels independently.
 
-### 8.20 Adaptive Thermal Protection, Buzzer GPIO 13 & Telemetry Guardrails
-- **Acoustic Buzzer (`GPIO 13` / Pin 33 Primary)**: `buzzer_controller.py` defaults to BCM `GPIO 13` (Pin 33) with compatibility actuation on `[13, 21, 2]`, `/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`, and `POST /api/v1/session/disconnect` double-beep + `4.5s` watchdog alert.
+### 8.20 Adaptive Thermal Protection, Buzzer GPIO 25 & Telemetry Guardrails
+- **Acoustic Buzzer (`GPIO 25` / Pin 22 Primary)**: `buzzer_controller.py` defaults to BCM `GPIO 25` (Pin 22 via 1kΩ resistor to BC547 Base; Buzzer `+` to Pin 4 5V, Collector to Buzzer `-`, Emitter to GND rail) with `/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`, and `POST /api/v1/session/disconnect` double-beep + `4.5s` watchdog alert.
 - **Adaptive AI & Thermal Throttling (`app.py`)**: Caps PyTorch threads (`LUMINA_TORCH_THREADS=2`), pauses YOLOv8 inference when parked idle (`_get_ai_loop_interval()`), slows inference above `72.0°C` (`"thermalThrottleActive": true` in `/api/v1/vehicle/health`), and caps MJPEG streams to ~20 FPS.
 - **Manual Speed & Direction Persistence**: `lumina_calibration.json` persists `manual_speed` (`30%–100%`) and `invert_direction` across restarts via `/api/v1/vehicle/calibration` and `/api/v1/vehicle/inversion`.
+
+### 8.21 Updated L298N & BC547 Buzzer Hardware Pin Mapping
+- **L298N Left Bank (Channel A)**: `ENA` → Pin 12 (`GPIO 18`), `IN1` → Pin 11 (`GPIO 17`), `IN2` → Pin 13 (`GPIO 27`).
+- **L298N Right Bank (Channel B)**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
+- **BC547 Buzzer Driver**: Base (middle pin) via 1kΩ resistor → Pin 22 (`GPIO 25`), Collector → Buzzer `-`, Emitter → Breadboard GND, Buzzer `+` → Pin 4 (`5V`).
 
 ### 8.3 Automated Verification & Soak Testing Suite
 Comprehensive automated testing is provided in `tests/`:

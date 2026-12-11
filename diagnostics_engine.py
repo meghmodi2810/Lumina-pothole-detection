@@ -20,7 +20,7 @@ logger = logging.getLogger("DiagnosticsEngine")
 
 # Hardware Pin Definitions (Lumina-01 Raspberry Pi 4B)
 GREEN_LED_PIN = 5          # Pin 29 (Active Status / Self-Test Pass)
-BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 13))  # Pin 33 (Buzzer via BC547, compat Pin 40 / Pin 3)
+BUZZER_PIN = int(os.environ.get("LUMINA_BUZZER_PIN", 25))  # Pin 22 (Buzzer via BC547)
 ULTRASONIC_TRIG = 16       # Pin 36 (HC-SR04 Trigger)
 ULTRASONIC_ECHO = 26       # Pin 37 (HC-SR04 Echo)
 MOTOR_POWER_SENSE_PIN = 24 # Pin 18 (Optional 5V / Resistor Divider Battery Sense)
@@ -563,7 +563,7 @@ def check_motor_power(motor=None, auto_chirp=False):
 
 def check_buzzer(buzzer=None):
     """
-    Validates the acoustic warning buzzer (GPIO 13 / Pin 33, with compat Pin 40 / Pin 3).
+    Validates the acoustic warning buzzer (GPIO 25 / Pin 22 via BC547 transistor).
     Ensures the NPN transistor driver gate is initialized and ready for signaling.
     """
     if buzzer is not None:
@@ -593,7 +593,7 @@ def run_full_hardware_diagnostics(camera=None, engine=None, motor=None, auto_dri
     6. Motor Battery & Power Rail (physical chirp + sensing)
     7. Motor driver H-bridge logic
     8. Network communication bus
-    9. Acoustic Buzzer on GPIO 2
+    9. Acoustic Buzzer on GPIO 25 (Pin 22)
     If all essential checks pass, illuminates the green LED on GPIO 5 and sounds self-test pass chime.
     """
     results = []
@@ -631,7 +631,7 @@ def run_full_hardware_diagnostics(camera=None, engine=None, motor=None, auto_dri
             "details": "L298N 4WD H-Bridge Subsystem configured"
         })
 
-    # 8. Acoustic Horn / Alert Buzzer (GPIO 2)
+    # 8. Acoustic Horn / Alert Buzzer (GPIO 25 / Pin 22)
     results.append(check_buzzer(buzzer=buzzer))
 
     # 9. Comm Bus (Auxiliary check)

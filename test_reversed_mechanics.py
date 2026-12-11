@@ -16,22 +16,22 @@ from autonomous_driver import AutonomousDriver, AutonomousState, DEFAULT_CRUISE_
 
 class TestReversedChassisMechanics(unittest.TestCase):
     def setUp(self):
-        # Create simulated motor controller
+        # Create simulated motor controller with exact L298N wiring
         self.motor = MotorController(
-            in1=23, in2=22, ena=12,
-            in3=27, in4=17, enb=18,
+            in1=17, in2=27, ena=18,
+            in3=22, in4=23, enb=12,
             default_speed_pct=80.0
         )
 
     def test_default_pin_mapping_reversed(self):
-        """New Front (camera/ultrasonic side): Left=(23,22,12), Right=(27,17,18)"""
+        """L298N Wiring: Left=(IN1=17, IN2=27, ENA=18), Right=(IN3=22, IN4=23, ENB=12)"""
         default_motor = MotorController()
-        self.assertEqual(default_motor.in1, 23)
-        self.assertEqual(default_motor.in2, 22)
-        self.assertEqual(default_motor.ena, 12)
-        self.assertEqual(default_motor.in3, 27)
-        self.assertEqual(default_motor.in4, 17)
-        self.assertEqual(default_motor.enb, 18)
+        self.assertEqual(default_motor.in1, 17)
+        self.assertEqual(default_motor.in2, 27)
+        self.assertEqual(default_motor.ena, 18)
+        self.assertEqual(default_motor.in3, 22)
+        self.assertEqual(default_motor.in4, 23)
+        self.assertEqual(default_motor.enb, 12)
 
     def test_forward_action_sets_correct_states(self):
         """Forward drives towards camera/ultrasonic with 80% power"""
@@ -66,7 +66,7 @@ class TestReversedChassisMechanics(unittest.TestCase):
         self.assertEqual(self.motor.current_steering, 0.8)
 
     def test_left_side_only(self):
-        """Pulsing left channel only drives left motors (23,22,12) with right off"""
+        """Pulsing left channel only drives left motors (17,27,18) with right off"""
         self.motor.left_side_only(speed=80.0, forward=True)
         self.assertTrue(self.motor.is_driving)
         self.assertEqual(self.motor.current_action, "left_only")
@@ -74,7 +74,7 @@ class TestReversedChassisMechanics(unittest.TestCase):
         self.assertEqual(self.motor.right_pwm_pct, 0.0)
 
     def test_right_side_only(self):
-        """Pulsing right channel only drives right motors (27,17,18) with left off"""
+        """Pulsing right channel only drives right motors (22,23,12) with left off"""
         self.motor.right_side_only(speed=80.0, forward=True)
         self.assertTrue(self.motor.is_driving)
         self.assertEqual(self.motor.current_action, "right_only")

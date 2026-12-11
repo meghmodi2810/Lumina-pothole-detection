@@ -33,13 +33,14 @@ This subsystem elevates the LUMINA robotic vehicle from a teleoperated IoT vehic
 | **HC-SR04 Trigger** | Output | **GPIO 16** | Pin 36 | 15 µs high pulse | Front distance trigger |
 | **HC-SR04 Echo** | Input | **GPIO 26** | Pin 37 | Pulse duration $\propto$ distance (via voltage divider) | Front obstacle echo |
 | **Status Green LED** | Output | **GPIO 5** | Pin 29 | 3.3V active HIGH, current-limited via 330Ω | Pass indicator |
-| **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 13** *(compat: GPIO 21 / GPIO 2)* | Pin 33 *(compat: Pin 40 / Pin 3)* | BC547 NPN Low-Side Switch (Collector to Buzzer -ve, Base to GPIO 13 via 1kΩ, Emitter to GND Pin 34) | Pothole alert, urgent collision sonar alarm, manual horn (`/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`) |
-| **Left Motors (IN1)** | Output | **GPIO 23** | Pin 16 | L298N Channel B (Physical Rear Right) | Direction Forward (Towards Camera) |
-| **Left Motors (IN2)** | Output | **GPIO 22** | Pin 15 | L298N Channel B (Physical Rear Right) | Direction Reverse (Away from Camera) |
-| **Left Speed (ENA)** | Hardware PWM | **GPIO 12** | Pin 32 | PWM Channel 0, 100 Hz duty cycle (0–100%) | Left Wheel Pair PWM Control |
-| **Right Motors (IN3)** | Output | **GPIO 27** | Pin 13 | L298N Channel A (Physical Rear Left) | Direction Forward (Towards Camera) |
-| **Right Motors (IN4)** | Output | **GPIO 17** | Pin 11 | L298N Channel A (Physical Rear Left) | Direction Reverse (Away from Camera) |
-| **Right Speed (ENB)** | Hardware PWM | **GPIO 18** | Pin 12 | PWM Channel 0, 100 Hz duty cycle (0–100%) | Right Wheel Pair PWM Control |
+| **Acoustic Horn & Warning Buzzer** | Transistor Driver Output | **GPIO 25** | Pin 22 | BC547 NPN Low-Side Switch (Buzzer +ve to Pin 4 5V, Collector to Buzzer -ve, Base to GPIO 25 via 1kΩ, Emitter to Breadboard GND) | Pothole alert, urgent collision sonar alarm, manual horn (`/api/v1/vehicle/horn`, `/api/v1/diagnostics/buzzer`) |
+| **Left Speed (ENA)** | Hardware PWM | **GPIO 18** | Pin 12 | L298N Channel A PWM (0–100%) | Left motors speed (PWM) |
+| **Left Motors (IN1)** | Output | **GPIO 17** | Pin 11 | L298N Channel A Direction A | Left motors direction A |
+| **Left Motors (IN2)** | Output | **GPIO 27** | Pin 13 | L298N Channel A Direction B | Left motors direction B |
+| **Right Motors (IN3)** | Output | **GPIO 22** | Pin 15 | L298N Channel B Direction A | Right motors direction A |
+| **Right Motors (IN4)** | Output | **GPIO 23** | Pin 16 | L298N Channel B Direction B | Right motors direction B |
+| **Right Speed (ENB)** | Hardware PWM | **GPIO 12** | Pin 32 | L298N Channel B PWM (0–100%) | Right motors speed (PWM) |
+| **Common Ground** | Ground | **GND** | Pin 6 | L298N screw terminal GND | Common electrical ground |
 | **CSI Camera** | MIPI CSI-2 | Unicam /dev/media0 | 15-pin Ribbon | Sony IMX219 / OmniVision OV5647 1080p | Forward Vision Perception & Segmentation |
 
 ---
@@ -1586,3 +1587,11 @@ To prevent the Raspberry Pi 4B SoC from overheating during idle standby or prolo
   - **Manual Driving / Active Video Stream**: Runs `0.25s` inference cadence; connected but parked with no stream falls back to `1.20s` heartbeat checks.
 - **MJPEG Thermal Frame Cap**: `generate_video_stream()` and `clean_video_feed()` sleep `0.045s`–`0.05s` per frame (~20 FPS cap) with a `2.5s` detection staleness window.
 - **Unit Coverage**: `test_thermal_throttle.py` validates idle skip, `>= 72.0°C` throttle, autonomous cadence, streaming/driving cadence, and parked-connected cadence.
+
+---
+
+## 33. Rewired L298N Motor & BC547 Buzzer GPIO Mapping
+Updated `motor_controller.py`, `app.py`, `buzzer_controller.py`, `diagnostics_engine.py`, `test_buzzer_physical.py`, and unit tests across both `E:\Lumina-pothole-detection-main` and `E:\LUMINA\pi_car_server` (plus Flutter troubleshooting/PDF labels in `E:\LUMINA`) to match the clean hardware pinout:
+- **L298N Left Bank**: `ENA` → Pin 12 (`GPIO 18`), `IN1` → Pin 11 (`GPIO 17`), `IN2` → Pin 13 (`GPIO 27`).
+- **L298N Right Bank**: `IN3` → Pin 15 (`GPIO 22`), `IN4` → Pin 16 (`GPIO 23`), `ENB` → Pin 32 (`GPIO 12`), `GND` → Pin 6.
+- **BC547 Buzzer**: Base (middle pin) via 1kΩ resistor → Pin 22 (`GPIO 25`), Collector → Buzzer `-`, Emitter → Breadboard GND rail, Buzzer `+` → Pin 4 (`5V`).

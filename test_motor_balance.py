@@ -16,8 +16,8 @@ from autonomous_driver import AutonomousDriver, DEFAULT_CRUISE_SPEED
 class TestMotorBalanceAndTrim(unittest.TestCase):
     def setUp(self):
         self.motor = MotorController(
-            in1=23, in2=22, ena=12,
-            in3=27, in4=17, enb=18,
+            in1=17, in2=27, ena=18,
+            in3=22, in4=23, enb=12,
             default_speed_pct=100.0
         )
 
